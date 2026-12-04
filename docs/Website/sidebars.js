@@ -57,7 +57,8 @@ const sidebars = {
             'developers/adr/cache-hibrido-l1-l2-latencia-menu-qr',
             'developers/adr/optimizacion-mediador-cqrs-pipeline-behaviors',
             'developers/adr/gobernanza-telemetria-opentelemetry-y-privacidad',
-            'developers/adr/procesamiento-reactivo-streams-y-ciclo-vida-sockets'
+            'developers/adr/procesamiento-reactivo-streams-y-ciclo-vida-sockets',
+            'developers/adr/empaquetado-distribucion-licencias-perpetuas'
           ]
         }
       ]
@@ -68,11 +69,23 @@ const sidebars = {
       collapsed: false,
       items: [
         'developers/arquitectura-backend-dotnet',
+        'developers/especificacion-licenciamiento-tecnico',
         'developers/diagnostico-optimizaciones-backend',
         'developers/contrato-api',
         'developers/observabilidad-telemetria',
         'developers/modelo-c4-sistema',
         'developers/historial-cambios'
+      ]
+    }
+  ],
+  comercialSidebar: [
+    {
+      type: 'category',
+      label: 'Mercado y Licenciamiento',
+      collapsed: false,
+      items: [
+        'comercial/modelo-comercial-y-distribucion',
+        'comercial/escala-precios-mercado'
       ]
     }
   ],
