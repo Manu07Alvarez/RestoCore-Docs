@@ -26,7 +26,9 @@ Este documento establece las especificaciones funcionales, límites de alcance y
   * Al transcurrir los 7 días desde `deleted_at`, un proceso en segundo plano (worker/cron) ejecuta la purga definitiva física del registro en PostgreSQL y la eliminación de los archivos multimedia asociados en SeaweedFS.
 * **Gestión de Modificadores:** Configurar grupos de opciones de personalización (ejemplo: punto de cocción, agregados) con deltas de precio y límites de selección mínima/máxima.
 * **Gestión de Disponibilidad Instantánea:** Marcar platos o categorías como agotados o inactivos en tiempo real.
-* **Gestión de Mesas y Códigos QR:** Crear mesas, asignarlas a sectores/zonas, generar sus tokens de seguridad (`table_token`) y alternar su estado (`active`/`disabled`).
+* **Gestión de Mesas y Códigos QR:**
+  * Para planes `Basic` y `Standard` (sin gestión de mesas): generación de un código QR general único orientado exclusivamente al acceso al menú público (`/r/{tenant_slug}`), con `tableId = null` (todos los QR descargados apuntan a la misma URL de carta).
+  * Para planes `Pro` y `Enterprise`: crear mesas, asignarlas a sectores/zonas, generar sus tokens de seguridad (`table_token`), vincular códigos QR por mesa y alternar su estado (`active`/`disabled`).
 * **Perfil e Información de Contacto del Restaurante (Tenant Profile):**
   * Modificación del nombre comercial del restaurante (`name`).
   * Almacenamiento y exposición de datos útiles de contacto: número de teléfono / WhatsApp (`phone_number`), dirección física del local (`address`) y horarios de atención al público (`business_hours`).
@@ -118,6 +120,8 @@ Este documento establece las especificaciones funcionales, límites de alcance y
 * **Unwanted Behavior:** SI se intenta asociar un plato a una categoría inexistente o no válida, ENTONCES el sistema DEBERÁ rechazar la operación y retornar un error de validación.
 * **State-Driven:** MIENTRAS un plato esté marcado como `is_available == false`, el sistema DEBERÁ deshabilitar la opción de selección en la Carta QR pública.
 * **Unwanted Behavior:** SI una solicitud intenta modificar un Tenant distinto al autenticado en el token JWT, ENTONCES el sistema DEBERÁ rechazar la operación con código HTTP 403 Forbidden.
+* **State-Driven:** MIENTRAS el tenant posea un plan `Basic` o `Standard`, el sistema DEBERÁ generar códigos QR exclusivamente para el menú general (`/r/{tenant_slug}`) con `tableId` nulo, omitiendo cualquier vinculación a mesas.
+* **Unwanted Behavior:** SI un tenant con plan `Basic` o `Standard` solicita generar un código QR vinculado a una mesa (`tableId` no nulo o `GET /api/v1/admin/tables/{id}/qr`), ENTONCES el sistema DEBERÁ rechazar la operación con código HTTP 403 Forbidden (`ProblemDetails` RFC 7807).
 
 ### Escenarios Gherkin
 

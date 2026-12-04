@@ -2,6 +2,17 @@
 
 Este documento refleja en orden cronológico la actividad del repositorio, los Pull Requests fusionados en la rama principal y los hitos de implementación del software.
 
+## Hito: Implementación de Optimizaciones ADR-0014 a ADR-0018, Roles Personalizados y QR por Plan en `resto-core-back`
+* **Fecha:** 4 de Diciembre de 2026
+* **Commits de Referencia en `resto-core-back`:** `051643c`, `d5382a3` y avances de rama `feature/013-perpetual-license-selfhosted-packaging`
+* **Resumen:** Sincronización de implementaciones recientes del backend (`OPT-01` a `OPT-10`, roles dinámicos y generación de QR segmentada por plan):
+  * **Optimizaciones de Arquitectura (`051643c`):** Implementación de `PublicMenuHybridCacheService` (L1/L2 + Redis Pub/Sub), `Mediator` sin reflexión con `ValidationBehavior`, `OpaClient` con `IHttpClientFactory`, `KitchenWebSocketManager` con `ConcurrentDictionary` y liberación explícita de sockets, consolidación por lotes en `OrderProcessorWorker` y 6 nuevas suites de pruebas unitarias.
+  * **Especificación Self-Hosted (`d5382a3`):** Incorporación de la especificación `013-perpetual-license-selfhosted-packaging` alineada con `ADR-0019`.
+  * **Roles Personalizados, Plantillas y Permisos Granulares (`AdminRoleEndpoints`):** Nueva entidad `Role` (`roles`), `PermissionCatalog` (`view` y `action`), plantillas (`waiter`, `cook`, `cashier`, `manager`), gestión completa en `/api/v1/admin/role-templates`, `/api/v1/admin/roles` y `/api/v1/admin/staff/{userId}/roles`, y regla dinámica en `specs/policies/authz.rego`.
+  * **QR General de Carta y Restricción por Plan (`AdminTableEndpoints`, `GetTableQrQueryHandler`):** Endpoint `GET /api/v1/admin/qr` con `tableId` nullable y bloqueo `403 Forbidden` para QR por mesa en planes `Basic` y `Standard`.
+  * **Contratos y PRDs Actualizados:** Sincronización de `specs/openapi.yaml`, `contrato-api.md`, `arquitectura-backend-dotnet.md` y `prd-panel-admin.md`.
+
+
 ## Hito: Soporte de Color RGB y Logotipo Corporativo en Branding y Perfil de Restaurante (PR #14 en `resto-core-back`)
 * **Fecha:** 5 de Noviembre de 2026
 * **Commits:** `d04840d` y `c854b62` en `resto-core-back`
