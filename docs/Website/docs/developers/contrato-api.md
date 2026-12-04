@@ -34,12 +34,14 @@ El contrato oficial se especifica bajo el estándar OpenAPI 3.1.0 dentro del arc
    * `GET /api/v1/admin/tenant/profile`: Consulta de los datos comerciales y de contacto del restaurante (nombre, teléfono, dirección, horarios).
    * `PUT /api/v1/admin/tenant/profile`: Modificación total de los datos comerciales y de contacto del restaurante (invalida caché CDN).
    * `PATCH /api/v1/admin/tenant/profile`: Modificación parcial de los datos de contacto o nombre del restaurante.
-   * `GET /api/v1/admin/permissions`: Consulta del catálogo maestro de privilegios atómicos del sistema (`manage_menu`, `manage_prices`, `read_reports`, `manage_tables`, `read_kitchen_orders`, `manage_roles`, etc.).
-   * `GET /api/v1/admin/roles`: Listado de roles del restaurante (roles de sistema y roles personalizados).
-   * `POST /api/v1/admin/roles`: Creación de roles personalizados con asignación a medida de privilegios por parte del dueño.
+   * `GET /api/v1/admin/permissions`: Consulta del catálogo maestro de privilegios atómicos del sistema agrupados en permisos de visibilidad (`view_*` / qué puede ver) y de acción (`manage_*` / qué puede hacer).
+   * `GET /api/v1/admin/role-templates`: Consulta de plantillas de roles preexistentes (`waiter`, `cook`, `cashier`, `manager`) con nombre sugerido y permisos por defecto. Disponible para `owner` y `super_admin`.
+   * `POST /api/v1/admin/role-templates` & `PATCH /api/v1/admin/role-templates/{id}`: Gestión de plantillas globales de roles exclusiva del Tenant Master (`super_admin`).
+   * `GET /api/v1/admin/roles`: Listado de roles del restaurante (`owner` sobre su tenant; `super_admin` opcionalmente filtrando por `?tenantId=`).
+   * `POST /api/v1/admin/roles`: Creación de rol a partir de una plantilla existente (`templateId` / `templateKey`) o desde cero, permitiendo conservar el nombre de la plantilla o definir un nombre personalizado y ajustar permisos de visibilidad y acción.
    * `GET /api/v1/admin/roles/{id}`: Detalle de rol y privilegios asociados.
    * `PUT /api/v1/admin/roles/{id}`: Modificación completa de un rol y su conjunto de privilegios.
-   * `PATCH /api/v1/admin/roles/{id}`: Modificación parcial de atributos del rol.
+   * `PATCH /api/v1/admin/roles/{id}`: Modificación parcial de atributos y permisos del rol (protegido para roles base inmutables `owner` y `super_admin`).
    * `DELETE /api/v1/admin/roles/{id}`: Baja de rol personalizado con bloqueo (`409 Conflict` si es un rol de sistema o si tiene colaboradores asignados).
    * `GET /api/v1/admin/staff/{user_id}/roles`: Consulta de roles y privilegios ostentados por un colaborador.
    * `PUT /api/v1/admin/staff/{user_id}/roles`: Asignación o revocación de roles a un miembro del personal del restaurante.
@@ -48,7 +50,8 @@ El contrato oficial se especifica bajo el estándar OpenAPI 3.1.0 dentro del arc
    * `PATCH /api/v1/admin/items/{id}`: Modificación parcial de propiedades específicas del plato (disponibilidad, deltas de precio, actualización de etiquetas dietéticas N:M o cambio de categoría).
    * `DELETE /api/v1/admin/items/{id}`: Baja suave de platos (`is_deleted = true`, `deleted_at = UtcNow`) con retención de 7 días respaldada por snapshots inmutables en `OrderItem` (`ADR-0010`). Retorna `200 OK` con `MenuItemArchiveResponse` conteniendo confirmación amigable, ventana de retención (`retention_days: 7`) y fecha de purga física programada. Si existen órdenes abiertas o en preparación en cocina, bloquea con `409 Conflict` y advertencia no técnica.
    * `POST /api/v1/admin/items/{id}/restore`: Reincorporación inmediata de un plato archivado a la carta digital dentro de la ventana de 7 días previa a la purga física.
-   * `GET /api/v1/admin/tables/{id}/qr`: Descarga de código QR dinámico para mesas físicas en formato vectorial (SVG) o binario (PNG).
+   * `GET /api/v1/admin/qr`: Descarga de código QR dinámico del menú en formato vectorial (SVG) o binario (PNG), con parámetro opcional `tableId` (nullable). Para planes `Basic` y `Standard` (sin gestión de mesas), `tableId` DEBE ser nulo y genera el QR general del menú (`/r/{tenant_slug}`); enviar un `tableId` no nulo en dichos planes retorna `403 Forbidden`.
+   * `GET /api/v1/admin/tables/{id}/qr`: Descarga de código QR dinámico vinculado a una mesa física (`?table_token=...`) en formato vectorial (SVG) o binario (PNG). Disponible únicamente para planes `Pro` y `Enterprise` (`403 Forbidden` en planes `Basic`/`Standard`).
 
 5. **Comandas de Cocina y Salón (Ingesta FIFO Redis Streams, WebSockets & Stock):**
    * `POST /api/v1/orders`: Ingesta asíncrona de comandas desde la mesa (validando `tenant_slug` activo y `table_token` válido), encolamiento secuencial FIFO en Redis Streams (`orders:{tenant_slug}`), persistencia de snapshots inmutables en JSONB (`items_snapshot`) por `OrderProcessorWorker` y retorno inmediato `202 Accepted` (`ADR-0007`, `ADR-0010`).

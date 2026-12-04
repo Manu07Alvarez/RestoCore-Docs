@@ -302,3 +302,24 @@ Se crean 5 mesas activas numeradas del `1` al `5` para el tenant `el-gato-negro`
 | **Streamlit Unified Admin** | `restocore-unified-admin-dev` | `8501` (Web UI) | Acceso directo a Postgres, Redis y SeaweedFS | Consola modular de administración para inspección de tablas, claves de caché y objetos S3. |
 
 
+---
+
+## 8. Optimizaciones de Rendimiento, Caché Híbrido y Resiliencia (`ADR-0014` a `ADR-0018`)
+
+Implementación integral de los remedios arquitectónicos `OPT-01` a `OPT-10` en `resto-core-back` (commit `051643c`):
+
+* **Caché Híbrido L1/L2 para Carta Pública (`PublicMenuHybridCacheService`):** Combina almacenamiento en memoria local L1 (`IMemoryCache`, TTL de 60 segundos) con caché distribuido L2 (`IDistributedCache` sobre Redis, TTL de 2 horas), sincronización de invalidación entre réplicas mediante Redis Pub/Sub (`restocore:hybridcache:invalidate`) y bloqueo por clave (`SemaphoreSlim`) para mitigar *cache stampede*.
+* **Mediador CQRS Optimizado (`Mediator`, `IRequestInvoker`, `IPipelineBehavior`):** Eliminación de invocaciones por reflexión en cada solicitud mediante delegados compilados cacheados e incorporación de `ValidationBehavior` en el pipeline de comandos.
+* **Resiliencia en Autorización OPA (`OpaClient`):** Uso de `HttpClient` tipado gestionado por `IHttpClientFactory` con reutilización de conexiones y políticas de manejo de errores.
+* **Gestión Segura de WebSockets y Redis Streams (`KitchenWebSocketManager`, `OrderProcessorWorker`):** Reemplazo de colecciones sin remoción indexada por `ConcurrentDictionary<string, ConcurrentDictionary<Guid, WebSocket>>` con liberación explícita (`RemoveAndDisposeSocket`) y consolidación de comandas mediante consulta por lote en `ICatalogRepository` y reutilización de `IConnectionMultiplexer` en `/ready`.
+* **Suite de Pruebas de Optimización (`tests/RestoCore.UnitTests`):** Incorporación de `MediatorPipelineTests`, `PublicMenuSoftDeleteFilterTests`, `GovernanceAndSecurityOptimizationTests`, `PersistenceOptimizationTests`, `PublicMenuHybridCacheServiceTests` y `WebSocketAndStreamWorkerOptimizationTests`.
+
+---
+
+## 9. Roles Personalizados, Plantillas y Códigos QR por Plan (`Feature 014` y `Feature 015`)
+
+* **Modelo de Roles y Plantillas (`Role`, `RoleConfiguration`, `IRoleRepository`):** Entidad `Role` mapeada a la tabla `roles` en PostgreSQL con soporte dual para plantillas globales (`TenantId = null`, `IsTemplate = true`) y roles específicos de cada restaurante (`TenantId != null`), con índices únicos filtrados por `(TenantId, Key)` y `Key`.
+* **Catálogo Maestro de Permisos (`PermissionCatalog`):** Clasificación explícita de privilegios en dos categorías: visibilidad (`view`: `read_dashboard`, `view_menu`, `view_categories`, `read_tables`, `read_orders`, `read_kitchen_orders`, `read_metrics`, `view_branding`, `view_staff`, `view_roles`) y acción (`action`: `manage_menu`, `manage_prices`, `manage_categories`, `archive_dish`, `restore_dish`, `manage_layout`, `publish_menu`, `manage_tables`, `create_order`, `manage_orders`, `update_order_status`, `kitchen_stock`, `manage_branding`, `generate_presigned_url`, `manage_staff`, `manage_roles`). Incluye plantillas iniciales `waiter`, `cook`, `cashier` y `manager`.
+* **Autorización Dinámica en OPA (`specs/policies/authz.rego`):** Evaluación de permisos granulares por tenant (`input.user.tenant_id == input.resource.tenant_id` e `input.action in input.user.permissions`) junto con los endpoints en `AdminRoleEndpoints` (`/api/v1/admin/permissions`, `/api/v1/admin/role-templates`, `/api/v1/admin/roles`, `/api/v1/admin/staff/{userId}/roles`).
+* **Generación de QR por Nivel de Plan (`AdminTableEndpoints`, `GetTableQrQueryHandler`):** Incorporación del endpoint `GET /api/v1/admin/qr` (con `tableId` opcional) y validación de `PlanTier`: los planes `Basic` y `Standard` generan únicamente el QR general del menú (`/r/{tenant_slug}`) y rechazan solicitudes con `tableId` no nulo (`403 Forbidden`).
+* **Cobertura de Pruebas:** Suites unitarias en `tests/RestoCore.UnitTests/Features/Roles/` y `tests/RestoCore.UnitTests/Qr/GetTableQrQueryHandlerTests.cs`.
